@@ -1,0 +1,17 @@
+model_name: "gpt-4o-mini"
+task: |
+  You are processing a long parquet of product catalog rows. For each chunk:
+    1. Profile the columns.
+    2. Filter to rows whose product_title contains "shampoo".
+    3. Add a batch_tag = "shampoo_v1" annotation.
+    4. Return the annotated records so they can be accumulated and written to the sink.
+  Finish once every chunk has been processed.
+
+source_path: "data/products.parquet"
+sink_path: "data/products.shampoo.parquet"
+
+chunk_size: 500
+max_iterations: 40
+preview_rows: 3
+scratchpad_tail: 4
+stream: false

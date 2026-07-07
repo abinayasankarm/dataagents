@@ -1,0 +1,63 @@
+[project]
+name = "product_taxonomy"
+version = "0.1.0"
+description = "the major issue this repo is to solve is to create a pipeline which classifies the product title with the correct set of classification"
+authors = [
+    {name = "Abinayasankar", email = "abinayasankar.m@blackstraw.ai"},
+]
+dependencies = [
+    "requests>=2.34.2", 
+    "jsonargparse[yaml]>=4.49.0", 
+    "deepagents>=0.6.11", 
+    "pandas>=3.0.3", 
+    "langchain>=1.3.11", 
+    "langgraph>=1.2.6", 
+    "pydantic>=2.13.4", 
+    "pydantic-settings>=2.14.2", 
+    "torch>=2.7.1", 
+    "torch-geometric>=2.8.0", 
+    "qdrant-client>=1.18.0"
+]
+requires-python = ">=3.11"
+readme = "README.md"
+license = {text = "MIT"}
+
+[project.scripts]
+product-taxonomy = "product_taxonomy:main"
+
+[build-system]
+requires = ["pdm-backend"]
+build-backend = "pdm.backend"
+
+
+[tool.pdm]
+distribution = true
+
+[tool.pdm.scripts]
+# Application entry point.
+product_taxonomy = { call = "product_taxonomy:main" }
+
+# ---------------------------------------------------------------------------
+# Container lifecycle helpers.
+# Usage:
+#   pdm run docker-build-dev    # build the dev image
+#   pdm run docker-up-dev       # start the dev container (detached)
+#   pdm run sshcontainer        # SSH into dev container on localhost:2222
+#   pdm run sshcontainer-prod   # SSH into prod container on localhost:2223
+#   pdm run docker-down         # stop and remove containers
+# ---------------------------------------------------------------------------
+docker-build-dev  = "docker compose build dev"
+docker-build-prod = "docker compose build prod"
+docker-up-dev     = "docker compose up -d dev"
+docker-up-prod    = "docker compose up -d prod"
+docker-down       = "docker compose down"
+docker-logs-dev   = "docker compose logs -f dev"
+docker-logs-prod  = "docker compose logs -f prod"
+
+# Internal: actual ssh invocation (hidden via leading underscore).
+_ssh-dev  = "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=.ssh_known_hosts -p 2222 root@localhost"
+_ssh-prod = "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=.ssh_known_hosts -p 2223 root@localhost"
+
+# Public: bring container up (idempotent) then drop into an SSH shell.
+sshcontainer      = { composite = ["docker-up-dev",  "_ssh-dev"] }
+sshcontainer-prod = { composite = ["docker-up-prod", "_ssh-prod"] }

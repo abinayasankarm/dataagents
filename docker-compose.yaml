@@ -1,0 +1,47 @@
+name: product-taxonomy
+
+services:
+  # ---------------------------------------------------------------------------
+  # DEV: bind-mounts source for live editing, password SSH on host port 2222.
+  # ---------------------------------------------------------------------------
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+      args:
+        DEV_SSH_PASSWORD: ${DEV_SSH_PASSWORD:-devpass}
+    image: product_taxonomy:dev
+    container_name: product_taxonomy_dev
+    hostname: product-taxonomy-dev
+    ports:
+      - "2222:22"
+    volumes:
+      - ./src:/workspace/src
+      - ./config:/workspace/config
+      - ./tests:/workspace/tests
+      - ./pyproject.toml:/workspace/pyproject.toml
+      - ./pdm.lock:/workspace/pdm.lock
+    environment:
+      PYTHONPATH: /workspace/src
+    tty: true
+    stdin_open: true
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # PROD: self-contained image, key-based SSH on host port 2223.
+  # Drop your public key at ~/.ssh/id_rsa.pub (or override AUTHORIZED_KEYS).
+  # ---------------------------------------------------------------------------
+  prod:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: prod
+    image: product_taxonomy:prod
+    container_name: product_taxonomy_prod
+    hostname: product-taxonomy-prod
+    ports:
+      - "2223:22"
+    volumes:
+      - ${AUTHORIZED_KEYS:-~/.ssh/id_rsa.pub}:/root/.ssh/authorized_keys:ro
+    restart: unless-stopped

@@ -1,0 +1,19 @@
+{
+  "name": "My Project Development",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "target": "devel" 
+  },
+  "workspaceMount": "source=${localWorkspaceFolder},target=/app,type=bind",
+  "workspaceFolder": "/workspace",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "charliermarsh.ruff"
+      ]
+    }
+  },
+  "remoteUser": "root"
+}

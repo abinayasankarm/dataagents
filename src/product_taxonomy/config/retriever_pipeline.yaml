@@ -1,0 +1,21 @@
+query_path:
+  - product_description
+query_description_columns:
+  - product_description
+label_path:
+  - product_category
+  - product_subcategory
+  - brand
+  - material
+  - color
+label_description_columns:
+  - product_category
+  - product_subcategory
+  - brand
+  - material
+  - color
+top_k: 3
+label_prefix: predicted_
+query_prefix: query_
+output_parquet_path: output/retriever_results.parquet
+max_results: 1
