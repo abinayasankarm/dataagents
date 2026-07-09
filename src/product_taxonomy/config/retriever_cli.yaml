@@ -1,6 +1,0 @@
-retriever_config_path: "src/product_taxonomy/config/retriever_pipeline.yaml"
-
-io:
-  input_parquet: "data/products.parquet"
-  query_text: "organic shampoo"
-  output_parquet: "output/retriever_results.parquet"

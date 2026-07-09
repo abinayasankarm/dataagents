@@ -8,10 +8,11 @@ task: |
   Finish once every chunk has been processed.
 
 source_path: "data/products.parquet"
-sink_path: "data/products.shampoo.parquet"
+output_dir: "output/data_agent"
 
 chunk_size: 500
 max_iterations: 40
 preview_rows: 3
 scratchpad_tail: 4
 stream: false
+save_intermediates: true

@@ -1,120 +1,24 @@
-"""Pluggable tool registry for the ReAct Data Agent.
-
-Every tool is a plain Python callable that receives:
-
-* ``chunk`` - the current list of records (``list[dict]``)
-* ``**kwargs`` - keyword arguments proposed by the planner LLM
-
-and returns any JSON-serialisable payload. The wrapping ``Tool`` object captures
-the metadata the planner needs to choose the tool intelligently.
-
-The registry is intentionally minimal so downstream users can:
-
-* register their own tools with ``@registry.register(...)``,
-* override the built-in tools by re-registering the same name, or
-* pass a fresh ``ToolRegistry`` to ``DataAgent`` for isolated pipelines.
-"""
-
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
-
-ToolFn = Callable[..., Any]
-
-
-@dataclass
-class Tool:
-    """A named tool with a JSON-schema-like description for LLM planning."""
-
-    name: str
-    description: str
-    fn: ToolFn
-    args_schema: Dict[str, str] = field(default_factory=dict)
-
-    def run(self, chunk: List[Dict[str, Any]], **kwargs: Any) -> Any:
-        return self.fn(chunk=chunk, **kwargs)
-
-    def as_prompt_spec(self) -> str:
-        """Human/LLM-readable one-liner used inside the planner prompt."""
-
-        arg_block = (
-            ", ".join(f"{k}: {v}" for k, v in self.args_schema.items())
-            if self.args_schema
-            else "no args"
-        )
-        return f"- {self.name}({arg_block}) -> {self.description}"
-
-
-class ToolRegistry:
-    """Small in-memory registry mapping tool name -> ``Tool``."""
-
-    def __init__(self) -> None:
-        self._tools: Dict[str, Tool] = {}
-
-    def register(
-        self,
-        name: str,
-        description: str,
-        args_schema: Optional[Dict[str, str]] = None,
-    ) -> Callable[[ToolFn], ToolFn]:
-        """Decorator: ``@registry.register("my_tool", "does X", {"arg1": "str"})``."""
-
-        def decorator(fn: ToolFn) -> ToolFn:
-            self._tools[name] = Tool(
-                name=name,
-                description=description,
-                fn=fn,
-                args_schema=args_schema or {},
-            )
-            return fn
-
-        return decorator
-
-    def add(self, tool: Tool) -> None:
-        self._tools[tool.name] = tool
-
-    def get(self, name: str) -> Tool:
-        if name not in self._tools:
-            raise KeyError(
-                f"Tool '{name}' is not registered. Available: {sorted(self._tools)}"
-            )
-        return self._tools[name]
-
-    def names(self) -> List[str]:
-        return sorted(self._tools)
-
-    def catalog(self) -> str:
-        """Formatted catalog string for prompting the planner LLM."""
-
-        if not self._tools:
-            return "(no tools registered)"
-        return "\n".join(self._tools[name].as_prompt_spec() for name in self.names())
-
-
-# ---------------------------------------------------------------------------
-# Built-in tools - safe defaults for tabular / product-description data.
-# Users can override any of these by re-registering the same name.
-# ---------------------------------------------------------------------------
+from .base import ToolRegistry
 
 
 def build_default_registry() -> ToolRegistry:
-    """Return a registry pre-populated with generic long-data tools."""
-
     registry = ToolRegistry()
 
     @registry.register(
         "profile_chunk",
-        "Return simple statistics (row count, column set, null counts) for the current chunk.",
+        "Return simple statistics (row count, column set, null counts, dtypes) for the current chunk.",
         args_schema={},
     )
     def profile_chunk(chunk: List[Dict[str, Any]]) -> Dict[str, Any]:
         if not chunk:
-            return {"row_count": 0, "columns": [], "null_counts": {}}
+            return {"row_count": 0, "columns": [], "null_counts": {}, "dtypes": {}}
         df = pd.DataFrame(chunk)
         return {
             "row_count": int(len(df)),
@@ -144,7 +48,11 @@ def build_default_registry() -> ToolRegistry:
     @registry.register(
         "filter_by_condition",
         "Filter records where a column has a specific value, range, or null status.",
-        args_schema={"column": "str", "value": "Any", "match_type": "str (exact|contains|greater|less|null)"},
+        args_schema={
+            "column": "str",
+            "value": "Any",
+            "match_type": "str (exact|contains|greater|less|null)",
+        },
     )
     def filter_by_condition(
         chunk: List[Dict[str, Any]],
@@ -152,13 +60,16 @@ def build_default_registry() -> ToolRegistry:
         value: Any = None,
         match_type: str = "exact",
     ) -> List[Dict[str, Any]]:
-        """Filter with multiple comparison strategies."""
-        filtered = []
+        filtered: List[Dict[str, Any]] = []
         for record in chunk:
             col_val = record.get(column)
             if match_type == "exact" and col_val == value:
                 filtered.append(record)
-            elif match_type == "contains" and value and str(value).lower() in str(col_val).lower():
+            elif (
+                match_type == "contains"
+                and value
+                and str(value).lower() in str(col_val).lower()
+            ):
                 filtered.append(record)
             elif match_type == "greater" and col_val is not None and col_val > value:
                 filtered.append(record)
@@ -177,7 +88,6 @@ def build_default_registry() -> ToolRegistry:
         chunk: List[Dict[str, Any]],
         columns: Optional[List[str]] = None,
     ) -> List[Dict[str, Any]]:
-        """Remove duplicates efficiently."""
         if not chunk:
             return []
         df = pd.DataFrame(chunk)
@@ -220,24 +130,24 @@ def build_default_registry() -> ToolRegistry:
         chunk: List[Dict[str, Any]],
         required_columns: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
-        """Validate records and return quality metrics."""
         if not chunk:
             return {"total": 0, "valid": 0, "invalid": 0, "errors": []}
-
         required = required_columns or []
         valid_count = 0
-        errors = []
-
+        errors: List[str] = []
         for idx, record in enumerate(chunk):
             is_valid = True
             for col in required:
-                if col not in record or record[col] is None or str(record[col]).strip() == "":
+                if (
+                    col not in record
+                    or record[col] is None
+                    or str(record[col]).strip() == ""
+                ):
                     errors.append(f"Row {idx}: Missing required column '{col}'")
                     is_valid = False
                     break
             if is_valid:
                 valid_count += 1
-
         return {
             "total": len(chunk),
             "valid": valid_count,
@@ -249,7 +159,11 @@ def build_default_registry() -> ToolRegistry:
     @registry.register(
         "batch_transform",
         "Apply a simple transformation to all records (e.g., convert, rename, normalize fields).",
-        args_schema={"operation": "str (uppercase|lowercase|trim|replace)", "column": "str", "replacement": "Any"},
+        args_schema={
+            "operation": "str (uppercase|lowercase|trim|replace)",
+            "column": "str",
+            "replacement": "Any",
+        },
     )
     def batch_transform(
         chunk: List[Dict[str, Any]],
@@ -257,8 +171,7 @@ def build_default_registry() -> ToolRegistry:
         column: str,
         replacement: Any = None,
     ) -> List[Dict[str, Any]]:
-        """Transform records in batch."""
-        result = []
+        result: List[Dict[str, Any]] = []
         for record in chunk:
             r_copy = dict(record)
             val = r_copy.get(column)
@@ -282,15 +195,12 @@ def build_default_registry() -> ToolRegistry:
     def write_parquet(chunk: List[Dict[str, Any]], path: str) -> Dict[str, Any]:
         if not chunk:
             return {"written": 0, "path": path}
-
         sink = Path(path)
         sink.parent.mkdir(parents=True, exist_ok=True)
         df_new = pd.DataFrame(chunk)
-
         if sink.exists():
             df_existing = pd.read_parquet(sink)
             df_new = pd.concat([df_existing, df_new], ignore_index=True)
-
         df_new.to_parquet(sink, index=False)
         return {"written": int(len(chunk)), "path": str(sink)}
 
@@ -303,7 +213,6 @@ def build_default_registry() -> ToolRegistry:
         chunk: List[Dict[str, Any]],
         max_records: int = 10,
     ) -> Dict[str, Any]:
-        """Export sample records for inspection."""
         sample = chunk[:max_records]
         return {
             "sample_size": len(sample),
@@ -314,4 +223,4 @@ def build_default_registry() -> ToolRegistry:
     return registry
 
 
-__all__ = ["Tool", "ToolFn", "ToolRegistry", "build_default_registry"]
+__all__ = ["build_default_registry"]

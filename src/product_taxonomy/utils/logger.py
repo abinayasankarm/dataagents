@@ -1,25 +1,21 @@
-from pathlib import Path
-import logging
+from __future__ import annotations
 
-__all__ = ["set_logger"]
+import logging
+from pathlib import Path
+from typing import Iterable, Optional
+
+
+__all__ = [
+    "attach_file_handler",
+    "detach_file_handler",
+    "set_logger",
+]
 
 
 def set_logger(name: str, log_file: str, level: int = logging.INFO) -> logging.Logger:
-    """
-    Create and return a logger writing to log_file and to the console.
-    
-    - Ensures parent directories for log_file exist.
-    - Avoids adding duplicate handlers if called multiple times for same logger.
-
-    Example:
-        from product_taxonomy.utils.logger import set_logger
-        logger = set_logger("product_taxonomy", "logs/product_taxonomy.log")
-        logger.info("started")
-    """
     logger = logging.getLogger(name)
     logger.setLevel(level)
 
-    # If handler already exists assume the Handler on Public Dataset
     if logger.handlers:
         return logger
 
@@ -41,3 +37,49 @@ def set_logger(name: str, log_file: str, level: int = logging.INFO) -> logging.L
 
     logger.propagate = False
     return logger
+
+
+def attach_file_handler(
+    loggers: logging.Logger | Iterable[logging.Logger],
+    log_file: str | Path,
+    level: int = logging.INFO,
+    fmt: Optional[str] = None,
+) -> logging.FileHandler:
+    log_path = Path(log_file)
+    if log_path.parent:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+
+    formatter = logging.Formatter(
+        fmt or "%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
+    handler = logging.FileHandler(str(log_path), encoding="utf-8")
+    handler.setLevel(level)
+    handler.setFormatter(formatter)
+
+    for logger in _iter_loggers(loggers):
+        logger.addHandler(handler)
+    return handler
+
+
+def detach_file_handler(
+    loggers: logging.Logger | Iterable[logging.Logger],
+    handler: logging.Handler,
+) -> None:
+    for logger in _iter_loggers(loggers):
+        if handler in logger.handlers:
+            logger.removeHandler(handler)
+    try:
+        handler.close()
+    except Exception:
+        pass
+
+
+def _iter_loggers(
+    loggers: logging.Logger | Iterable[logging.Logger],
+) -> Iterable[logging.Logger]:
+    if isinstance(loggers, logging.Logger):
+        yield loggers
+        return
+    for item in loggers:
+        if isinstance(item, logging.Logger):
+            yield item

@@ -1,3 +1,5 @@
+output_dir: "output/kb_query"
+
 qdrant:
   collection: product_characteristics
   embedding_model: text-embedding-3-small
@@ -9,7 +11,6 @@ io:
   query_text: organic shampoo
   characteristic: brand
   top_k: 5
-  output_parquet: output/kb_query_results.parquet
 
 output_structure:
   fields:

@@ -5,7 +5,8 @@ import types
 from pathlib import Path
 
 
-SRC = Path(__file__).resolve().parents[1] / "src"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SRC = REPO_ROOT / "src"
 sys.path.insert(0, str(SRC))
 
 pkg = types.ModuleType("product_taxonomy")
@@ -13,35 +14,29 @@ pkg.__path__ = [str(SRC / "product_taxonomy")]
 sys.modules["product_taxonomy"] = pkg
 
 
-from product_taxonomy.config.config_data_agent import DataAgentConfig  # noqa: E402
-from product_taxonomy.config.config_fixed_pipeline import FixedPipelineConfig  # noqa: E402
-from product_taxonomy.config.config_retriever_cli import RetrieverCLIConfig  # noqa: E402
-from product_taxonomy.config.config_testing import TestingConfig  # noqa: E402
+from product_taxonomy.config.config import (  # noqa: E402
+    DEFAULT_CONFIG_DIR,
+    DataAgentConfig,
+    KBIngestConfig,
+    KBQueryConfig,
+)
 from product_taxonomy.config.results import (  # noqa: E402
     DataAgentRunResult,
-    FixedPipelineIndexResult,
-    FixedPipelinePredictionResult,
-    RetrieverRunResult,
-    TestingResult,
+    KBIngestRunResult,
+    KBQueryRunResult,
 )
 
 
-CONFIG_DIR = SRC / "product_taxonomy" / "config"
-
-
-def check(label: str, obj) -> None:
+def _show(label: str, obj) -> None:
     print(f"\n### {label}")
     print(obj)
 
 
 def main() -> None:
-    testing_cfg = TestingConfig.from_yaml(CONFIG_DIR / "testing.yaml")
-    check("TestingConfig.from_yaml", testing_cfg)
-    check("TestingResult.render", TestingResult.from_config(testing_cfg).render())
-
-    da_cfg = DataAgentConfig.from_yaml(CONFIG_DIR / "data_agent.yaml")
-    check("DataAgentConfig.from_yaml", da_cfg)
-    check("DataAgentConfig.to_agent_kwargs", da_cfg.to_agent_kwargs())
+    da_cfg = DataAgentConfig.from_yaml(DEFAULT_CONFIG_DIR / "data_agent.yaml")
+    _show("DataAgentConfig.from_yaml", da_cfg)
+    _show("DataAgentConfig.output_root", da_cfg.output_root)
+    _show("DataAgentConfig.to_agent_kwargs", da_cfg.to_agent_kwargs())
 
     fake_state = {
         "iteration": 12,
@@ -49,42 +44,48 @@ def main() -> None:
         "total_rows": 1500,
         "stop_reason": "completed",
         "partial_results": [{"id": 1}, {"id": 2}],
-        "sink_path": "data/out.parquet",
+        "sink_path": str(da_cfg.final_parquet),
     }
-    check("DataAgentRunResult.render", DataAgentRunResult.from_state(fake_state).render())
-
-    fp_cfg = FixedPipelineConfig.from_yaml(CONFIG_DIR / "fixed_pipeline.yaml")
-    check("FixedPipelineConfig.from_yaml", fp_cfg)
-    check(
-        "FixedPipelineIndexResult.render",
-        FixedPipelineIndexResult.from_run(
-            collection=fp_cfg.qdrant.collection,
-            embedding_model=fp_cfg.qdrant.embedding_model,
-            rows_written=42,
-            source_parquet=fp_cfg.io.candidates_parquet or "",
-        ).render(),
+    _show(
+        "DataAgentRunResult.render",
+        DataAgentRunResult.from_state(fake_state, output_dir=da_cfg.output_dir).render(),
     )
-    check(
-        "FixedPipelinePredictionResult.render",
-        FixedPipelinePredictionResult.from_run(
-            rows_processed=200,
-            characteristics=fp_cfg.pipeline.characteristics,
-            top_k=fp_cfg.pipeline.top_k,
-            model_name=fp_cfg.llm.model_name,
-            output_parquet=fp_cfg.io.output_parquet,
-            sample_row={"product_title": "Dove shampoo", "predicted_brand": "Dove"},
+
+    ki_cfg = KBIngestConfig.from_yaml(DEFAULT_CONFIG_DIR / "kb_ingest.yaml")
+    _show("KBIngestConfig.from_yaml", ki_cfg)
+    _show("KBIngestConfig.output_root", ki_cfg.output_root)
+    _show(
+        "KBIngestRunResult.render",
+        KBIngestRunResult.from_run(
+            collection=ki_cfg.qdrant.collection,
+            rows_written=7,
+            input_parquet=ki_cfg.io.input_parquet,
+            output_dir=ki_cfg.output_dir,
+            preview_path=str(ki_cfg.preview_json),
+            preview=[{"id": "abc", "characteristic": "brand", "value": "Dove"}],
         ).render(),
     )
 
-    ret_cfg = RetrieverCLIConfig.from_yaml(CONFIG_DIR / "retriever_cli.yaml")
-    check("RetrieverCLIConfig.from_yaml", ret_cfg)
-    check(
-        "RetrieverRunResult.render",
-        RetrieverRunResult.from_run(
-            input_parquet=ret_cfg.io.input_parquet,
-            query_text=ret_cfg.io.query_text,
-            output_parquet=ret_cfg.io.output_parquet,
-            matches=[{"query_text": "organic shampoo", "score": 0.9}],
+    kq_cfg = KBQueryConfig.from_yaml(DEFAULT_CONFIG_DIR / "kb_query.yaml")
+    _show("KBQueryConfig.from_yaml", kq_cfg)
+    _show("KBQueryConfig.output_root", kq_cfg.output_root)
+    _show(
+        "KBQueryRunResult.render",
+        KBQueryRunResult.from_run(
+            collection=kq_cfg.qdrant.collection,
+            query_text=kq_cfg.io.query_text,
+            characteristic=kq_cfg.io.characteristic,
+            top_k=kq_cfg.io.top_k,
+            output_dir=kq_cfg.output_dir,
+            matches_parquet=str(kq_cfg.matches_parquet),
+            matches=[
+                {
+                    "characteristic": "brand",
+                    "value": "Dove",
+                    "score": 0.87,
+                    "description": "organic shampoo",
+                }
+            ],
         ).render(),
     )
 

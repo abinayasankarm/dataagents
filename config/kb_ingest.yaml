@@ -1,3 +1,5 @@
+output_dir: "output/kb_ingest"
+
 qdrant:
   collection: product_characteristics
   embedding_model: text-embedding-3-small
