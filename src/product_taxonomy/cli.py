@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from jsonargparse import CLI
 
-from .cm_agents_pipeline import DataAgent
+from .cm_agents_pipeline import DataAgent, KBIngestAgent, KBQueryAgent
 from .cm_agents_product_retriever.cm_retriever import CMProductRetriever
 from .config._safe_io import (
     ConfigSecurityError,
@@ -12,12 +12,16 @@ from .config._safe_io import (
 )
 from .config.config_data_agent import DataAgentConfig
 from .config.config_fixed_pipeline import FixedPipelineConfig
+from .config.config_kb_ingest_cli import KBIngestCLIConfig
+from .config.config_kb_query_cli import KBQueryCLIConfig
 from .config.config_retriever_cli import RetrieverCLIConfig
 from .config.config_testing import TestingConfig
 from .config.results import (
     DataAgentRunResult,
     FixedPipelineIndexResult,
     FixedPipelinePredictionResult,
+    KBIngestRunResult,
+    KBQueryRunResult,
     RetrieverRunResult,
     TestingResult,
 )
@@ -111,6 +115,44 @@ class CLICommands:
                 embedding_model=config.qdrant.embedding_model,
                 rows_written=written,
                 source_parquet=str(candidates),
+            ).render()
+        )
+
+    def run_kb_ingest(self, config_path: str) -> None:
+        config = KBIngestCLIConfig.from_yaml(config_path)
+        input_parquet = resolve_input_file(
+            config.io.input_parquet, label="io.input_parquet"
+        )
+        if config.qdrant.path:
+            resolve_output_path(config.qdrant.path, label="qdrant.path")
+
+        result = KBIngestAgent(config).run()
+        print(
+            KBIngestRunResult.from_run(
+                collection=result["collection"],
+                rows_written=result["rows_written"],
+                input_parquet=str(input_parquet),
+                preview=result.get("preview"),
+            ).render()
+        )
+
+    def run_kb_query(self, config_path: str) -> None:
+        config = KBQueryCLIConfig.from_yaml(config_path)
+        output_parquet = resolve_output_path(
+            config.io.output_parquet, label="io.output_parquet"
+        )
+        if config.qdrant.path:
+            resolve_output_path(config.qdrant.path, label="qdrant.path")
+
+        result = KBQueryAgent(config).run()
+        print(
+            KBQueryRunResult.from_run(
+                collection=result["collection"],
+                query_text=result["query_text"],
+                characteristic=result["characteristic"],
+                top_k=result["top_k"],
+                output_parquet=str(output_parquet) if output_parquet else None,
+                matches=result["matches"],
             ).render()
         )
 

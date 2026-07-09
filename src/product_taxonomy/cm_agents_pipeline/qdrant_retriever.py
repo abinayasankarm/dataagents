@@ -201,6 +201,7 @@ class QdrantKnowledgeBase:
         characteristic_col: str,
         value_col: str,
         description_col: Optional[str] = None,
+        batch_size: int = 64,
     ) -> int:
         """Convenience: build a knowledge base from a parquet of curated candidates."""
 
@@ -220,7 +221,7 @@ class QdrantKnowledgeBase:
             )
             for _, row in df.iterrows()
         ]
-        return self.index_candidates(candidates)
+        return self.index_candidates(candidates, batch_size=batch_size)
     
     #retriever
     def retrieve(
