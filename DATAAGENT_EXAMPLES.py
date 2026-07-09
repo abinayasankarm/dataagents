@@ -13,10 +13,7 @@ from product_taxonomy.cm_agents_pipeline import DataAgent
 from product_taxonomy.cm_agents_pipeline.tools import build_default_registry
 
 
-# ==============================================================================
 # Example 1: Basic Product Classification
-# ==============================================================================
-
 def example_basic_classification():
     """Simple product classification task."""
     
@@ -50,10 +47,8 @@ def example_basic_classification():
     return final_state
 
 
-# ==============================================================================
-# Example 2: Data Quality Validation
-# ==============================================================================
 
+# Example 2: Data Quality Validation
 def example_data_quality():
     """Validate and clean data quality."""
     
@@ -97,10 +92,7 @@ def example_data_quality():
     print(f"  Failed operations: {failed_operations}")
 
 
-# ==============================================================================
 # Example 3: Product Enrichment with Custom Logic
-# ==============================================================================
-
 def example_product_enrichment():
     """Enrich products with derived fields."""
     
@@ -142,10 +134,7 @@ def example_product_enrichment():
             print(f"    {status} {obs.get('tool')}: {obs.get('summary')}")
 
 
-# ==============================================================================
 # Example 4: Advanced Filtering and Validation
-# ==============================================================================
-
 def example_advanced_filtering():
     """Use advanced filtering with validation."""
     
@@ -184,10 +173,7 @@ def example_advanced_filtering():
             print(f"    - {err['error']}")
 
 
-# ==============================================================================
 # Example 5: Using Custom Tools
-# ==============================================================================
-
 def example_custom_tools():
     """Demonstrate registering and using custom tools."""
     
@@ -244,10 +230,8 @@ def example_custom_tools():
     print(f"  Premium products: {len(final_state['partial_results'])}")
 
 
-# ==============================================================================
-# Example 6: Full Pipeline with Monitoring
-# ==============================================================================
 
+# Example 6: Full Pipeline with Monitoring
 def example_full_pipeline():
     """Complete pipeline with detailed monitoring."""
     
@@ -317,10 +301,6 @@ def example_full_pipeline():
         print(f"  - {tool}: {count} calls")
     print("=" * 60)
 
-
-# ==============================================================================
-# Main: Run Examples
-# ==============================================================================
 
 if __name__ == "__main__":
     import sys

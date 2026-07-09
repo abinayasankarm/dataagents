@@ -1,0 +1,25 @@
+qdrant:
+  collection: product_characteristics
+  embedding_model: text-embedding-3-small
+  vector_size: 1536
+  path: ./qdrant_local
+  distance: Cosine
+
+io:
+  input_parquet: data/candidates.parquet
+  characteristic_col: characteristic
+  value_col: value
+  description_col: description
+  batch_size: 64
+
+output_structure:
+  fields:
+    - name: id
+      source: id
+    - name: characteristic
+      source: characteristic
+    - name: value
+      source: value
+    - name: description
+      source: description
+      default: ""

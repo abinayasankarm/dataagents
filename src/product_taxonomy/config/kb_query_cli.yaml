@@ -1,0 +1,24 @@
+qdrant:
+  collection: product_characteristics
+  embedding_model: text-embedding-3-small
+  vector_size: 1536
+  path: ./qdrant_local
+  distance: Cosine
+
+io:
+  query_text: organic shampoo
+  characteristic: brand
+  top_k: 5
+  output_parquet: output/kb_query_results.parquet
+
+output_structure:
+  fields:
+    - name: label
+      source: value
+    - name: score
+      source: score
+    - name: description
+      source: description
+      default: ""
+    - name: characteristic
+      source: characteristic

@@ -55,8 +55,6 @@ def _default_embedder_factory(embedding_model: str) -> Embedder:
     return _embed
 
 
-
-
 class QdrantKnowledgeBase:
     """Curated characteristic candidates stored in Qdrant.
 
@@ -223,11 +221,8 @@ class QdrantKnowledgeBase:
             for _, row in df.iterrows()
         ]
         return self.index_candidates(candidates)
-
-    # ------------------------------------------------------------------
-    # Retrieval
-    # ------------------------------------------------------------------
-
+    
+    #retriever
     def retrieve(
         self,
         query_text: str,

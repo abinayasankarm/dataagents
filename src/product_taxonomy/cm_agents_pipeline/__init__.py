@@ -17,6 +17,8 @@ compose them independently:
 
 from .cm_pipeline import FixedPipeline
 from .data_agent import DataAgent
+from .kb_ingest_agent import KBIngestAgent
+from .kb_query_agent import KBQueryAgent
 from .llm_predictor import LLMCharacteristicPredictor
 from .qdrant_retriever import QdrantKnowledgeBase
 from .schemas import Candidate, Prediction, PredictionSet
@@ -32,6 +34,8 @@ __all__ = [
     "DataAgent",
     "DataAgentState",
     "FixedPipeline",
+    "KBIngestAgent",
+    "KBQueryAgent",
     "LLMCharacteristicPredictor",
     "Prediction",
     "PredictionSet",
